@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bài chơi lớp 6</title>
+<title>Gia sư Papi</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#14213d;color:#1d1d1d;display:flex;justify-content:center;padding:16px}
@@ -13,6 +13,7 @@
   .q{font-size:1.2rem;line-height:1.5}
   button{display:block;width:100%;margin:10px 0;padding:14px;font-size:1.1rem;border:2px solid #cbd5e1;border-radius:10px;background:#f8fafc;color:#1d1d1d;cursor:pointer;text-align:left}
   button:disabled{cursor:default;color:#555}
+  input{width:100%;padding:12px;font-size:1.05rem;border:2px dashed #fca311;border-radius:10px}
   .right{background:#d1fae5;border-color:#10b981}
   .wrong{background:#fee2e2;border-color:#ef4444}
   .note{background:#fef3c7;border-radius:10px;padding:12px;margin:10px 0;line-height:1.5}
@@ -24,30 +25,31 @@
 <main id="app"></main>
 <script>
 // ===== DỮ LIỆU: mỗi ngày chỉ thay khối này =====
-// answers[0] LUÔN là đáp án đúng, máy tự xáo trộn khi hiển thị.
 const GAME = {
+  level: "L6",
+  date: "22/12",
   title: "🔐 Mở két sắt bí mật",
   story: "Trong két có một phần thưởng. Mã két gồm 4 chữ số. Mỗi cửa con giải đúng sẽ được 1 chữ số.",
-  challenge: "Con nghĩ ra 1 câu đố có đáp số là 8, có dùng số âm, để đố ba mẹ. Được thêm 3 sao!",
+  challenge: "Con nghĩ ra 1 câu đố có đáp số là 8, có dùng số âm, để đố ba mẹ.",
   questions: [
     { title: "Cửa 1 - Trạm thời tiết",
       q: "Buổi sáng ở Sa Pa là -2°C. Đến trưa tăng thêm 9°C. Buổi trưa là bao nhiêu độ?",
-      answers: ["7°C", "11°C", "-11°C", "-7°C"],
+      answers: ["11°C", "7°C", "-7°C", "-11°C"], correct: 1,
       hint: "\"Tăng thêm\" là làm phép cộng. Thử đếm trên trục số, bắt đầu từ -2.",
       explain: "-2 + 9 = 7", code: "7" },
     { title: "Cửa 2 - Kẻ giả mạo",
       q: "Trong các số sau, số nào là số nguyên tố?",
-      answers: ["5", "9", "15", "21"],
+      answers: ["9", "15", "5", "21"], correct: 2,
       hint: "Số nguyên tố lớn hơn 1 và chỉ có đúng 2 ước.",
       explain: "5 chỉ có 2 ước là 1 và 5.", code: "5" },
     { title: "Cửa 3 - Chia quà",
       q: "Có 18 cái kẹo và 24 cái bánh. Chia đều vào các túi, không dư. Được nhiều nhất mấy túi?",
-      answers: ["6 túi", "3 túi", "2 túi", "72 túi"],
+      answers: ["6 túi", "3 túi", "2 túi", "72 túi"], correct: 0,
       hint: "Số túi phải là ước của cả 18 và 24. Đề hỏi số lớn nhất.",
       explain: "ƯCLN(18, 24) = 6", code: "6" },
     { title: "Cửa 4 - Số bí ẩn",
       q: "\"Lấy tôi cộng với -5, rồi nhân với -2, thì được -8.\" Tôi là số nào?",
-      answers: ["9", "1", "-1", "-9"],
+      answers: ["1", "-1", "-9", "9"], correct: 3,
       hint: "Thử thay từng đáp án vào: cộng -5 trước, rồi nhân -2.",
       explain: "9 + (-5) = 4, rồi 4 × (-2) = -8", code: "9" }
   ]
@@ -55,7 +57,7 @@ const GAME = {
 // ===== HẾT DỮ LIỆU =====
 
 const app = document.getElementById("app");
-let index = 0, stars = 0, tries = 0, code = [];
+let index = 0, stars = 0, tries = 0, code = [], picks = [];
 
 function add(tag, text, cls, parent) {
   const el = document.createElement(tag);
@@ -65,20 +67,12 @@ function add(tag, text, cls, parent) {
   return el;
 }
 
-function shuffle(list) {
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [list[i], list[j]] = [list[j], list[i]];
-  }
-  return list;
-}
-
 function start() {
-  index = 0; stars = 0; code = [];
+  index = 0; stars = 0; code = []; picks = [];
   app.innerHTML = "";
   add("h1", GAME.title);
   add("p", GAME.story, "q");
-  add("p", "Đúng ngay: 3 sao. Đúng lần hai: 2 sao. Đúng sau đó: 1 sao.", "note");
+  add("p", "Đúng ngay: 3 sao. Đúng lần hai: 2 sao. Đúng sau đó: 1 sao. Thầy cô chấm theo lần chọn ĐẦU TIÊN, nên con đọc kỹ rồi hãy bấm.", "note");
   add("button", "Bắt đầu chơi", "next").onclick = show;
 }
 
@@ -91,16 +85,17 @@ function show() {
   add("p", item.q, "q");
   const box = add("div", "");
   const feedback = add("div", "");
-  shuffle(item.answers.slice()).forEach((answer, i) => {
+  item.answers.forEach((answer, i) => {
     const btn = add("button", "ABCD"[i] + ". " + answer, "", box);
-    btn.onclick = () => choose(btn, answer === item.answers[0], item, box, feedback);
+    btn.onclick = () => choose(btn, i, item, box, feedback);
   });
 }
 
-function choose(btn, correct, item, box, feedback) {
+function choose(btn, i, item, box, feedback) {
   tries++;
+  if (tries === 1) picks[index] = "ABCD"[i];
   feedback.innerHTML = "";
-  if (!correct) {
+  if (i !== item.correct) {
     btn.className = "wrong";
     btn.disabled = true;
     add("p", "Chưa đúng. Gợi ý: " + item.hint, "note", feedback);
@@ -119,17 +114,32 @@ function choose(btn, correct, item, box, feedback) {
   };
 }
 
+function resultLine() {
+  return "KQ " + GAME.level + " " + GAME.date + ": " + picks.map((p, i) => (i + 1) + p).join(" ");
+}
+
 function finish() {
   app.innerHTML = "";
-  add("h1", "🎉 Con làm được rồi!");
+  add("h1", "🎉 Con làm xong rồi!");
   add("p", "Số sao: " + stars + "/" + GAME.questions.length * 3, "q");
   if (code.length) {
     add("p", "Mã bí mật của con:", "q");
     add("div", code.join(""), "code");
-    add("p", "Đọc mã cho ba mẹ để nhận thưởng.", "info");
   }
-  add("p", "Thử thách ngược: " + GAME.challenge, "note");
-  add("button", "Chơi lại", "next").onclick = start;
+  add("p", "Bước cuối: bấm nút dưới để chép kết quả, rồi dán vào nhóm Zalo cho thầy cô chấm.", "q");
+  const out = add("input", "");
+  out.value = resultLine();
+  out.readOnly = true;
+  const copy = add("button", "Sao chép kết quả", "next");
+  copy.onclick = () => {
+    out.select();
+    const done = () => copy.textContent = "Đã chép! Mở Zalo và dán vào nhóm.";
+    const fail = () => copy.textContent = "Chưa chép được. Con giữ vào ô trên để chép nhé.";
+    const old = () => { if (document.execCommand("copy")) done(); else fail(); };
+    if (navigator.clipboard) navigator.clipboard.writeText(out.value).then(done, old); else old();
+  };
+  add("p", "Thử thách thêm: " + GAME.challenge, "note");
+  add("button", "Chơi lại để luyện", "").onclick = start;
 }
 
 start();
