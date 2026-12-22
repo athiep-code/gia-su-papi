@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gia sư Papi</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#14213d;color:#1d1d1d;display:flex;justify-content:center;padding:16px}
+  main{background:#fff;border-radius:16px;padding:24px;max-width:560px;width:100%;align-self:flex-start}
+  h1{margin:0 0 4px;font-size:1.5rem}
+  .info{color:#666;font-size:.95rem}
+  .q{font-size:1.2rem;line-height:1.5}
+  button{display:block;width:100%;margin:10px 0;padding:14px;font-size:1.1rem;border:2px solid #cbd5e1;border-radius:10px;background:#f8fafc;color:#1d1d1d;cursor:pointer;text-align:left}
+  button:disabled{cursor:default;color:#555}
+  input{width:100%;padding:12px;font-size:1.05rem;border:2px dashed #fca311;border-radius:10px}
+  .right{background:#d1fae5;border-color:#10b981}
+  .wrong{background:#fee2e2;border-color:#ef4444}
+  .note{background:#fef3c7;border-radius:10px;padding:12px;margin:10px 0;line-height:1.5}
+  .next{background:#fca311;border-color:#fca311;text-align:center;font-weight:bold}
+  .code{font-size:2rem;letter-spacing:10px;text-align:center;margin:12px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// ===== DỮ LIỆU: mỗi ngày chỉ thay khối này =====
+// answers hiện đúng thứ tự A, B, C, D. correct là vị trí đáp án đúng (0=A, 1=B, 2=C, 3=D).
+// Trang công khai: KHÔNG ghi tên con vào đây. level là "L3" hoặc "L6", date dạng "dd/mm".
+const GAME = {
+  level: "L3",
+  date: "22/12",
+  title: "🔐 Mở két sắt bí mật",
+  story: "Trong két có một phần thưởng. Mã két gồm 5 chữ số. Mỗi cửa con giải đúng sẽ được 1 chữ số.",
+  challenge: "Con hãy nghĩ một phép nhân có kết quả là 24 để đố ba mẹ.",
+  questions: [
+    { title: "Cửa 1 - Hộp bút",
+      q: "Mỗi hộp có 6 cái bút. Có 4 hộp như vậy. Có tất cả bao nhiêu cái bút?",
+      answers: ["20 cái", "28 cái", "24 cái", "30 cái"], correct: 2,
+      hint: "Có 4 hộp, mỗi hộp 6 cái. Con thử đếm 6, 12, 18, 24.",
+      explain: "6 × 4 = 24", code: "4" },
+    { title: "Cửa 2 - Khung ảnh",
+      q: "Khung ảnh hình chữ nhật dài 8 cm, rộng 5 cm. Chu vi khung ảnh là bao nhiêu xăng-ti-mét?",
+      answers: ["26 cm", "13 cm", "40 cm", "20 cm"], correct: 0,
+      hint: "Chu vi là đi quanh hết 4 cạnh. Công thức: (dài + rộng) × 2.",
+      explain: "(8 + 5) × 2 = 26 cm", code: "6" },
+    { title: "Cửa 3 - Xếp hàng",
+      q: "36 bạn học sinh xếp đều thành 9 hàng. Mỗi hàng có bao nhiêu bạn?",
+      answers: ["3 bạn", "9 bạn", "27 bạn", "4 bạn"], correct: 3,
+      hint: "Chia đều 36 thành 9 phần. Con nhớ bảng chia 9 nhé.",
+      explain: "36 : 9 = 4", code: "4" },
+    { title: "Cửa 4 - Bảng nhân 7",
+      q: "7 × 8 bằng bao nhiêu?",
+      answers: ["54", "56", "58", "63"], correct: 1,
+      hint: "Con đếm nhảy 7 lần: 7, 14, 21, 28, ... đếm đủ 8 lần.",
+      explain: "7 × 8 = 56", code: "6" },
+    { title: "Cửa 5 - Đồng hồ",
+      q: "1 giờ bằng bao nhiêu phút?",
+      answers: ["100 phút", "30 phút", "60 phút", "24 phút"], correct: 2,
+      hint: "Kim phút đi hết một vòng đồng hồ là 1 giờ.",
+      explain: "1 giờ = 60 phút", code: "1" }
+  ]
+};
+// ===== HẾT DỮ LIỆU =====
+
+const app = document.getElementById("app");
+let index = 0, stars = 0, tries = 0, code = [], picks = [];
+
+function add(tag, text, cls, parent) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  (parent || app).appendChild(el);
+  return el;
+}
+
+function start() {
+  index = 0; stars = 0; code = []; picks = [];
+  app.innerHTML = "";
+  add("h1", GAME.title);
+  add("p", GAME.story, "q");
+  add("p", "Đúng ngay: 3 sao. Đúng lần hai: 2 sao. Đúng sau đó: 1 sao. Thầy cô chấm theo lần chọn ĐẦU TIÊN, nên con đọc kỹ rồi hãy bấm.", "note");
+  add("button", "Bắt đầu chơi", "next").onclick = show;
+}
+
+function show() {
+  const item = GAME.questions[index];
+  tries = 0;
+  app.innerHTML = "";
+  add("div", "Câu " + (index + 1) + "/" + GAME.questions.length + "  ·  ⭐ " + stars, "info");
+  add("h1", item.title);
+  add("p", item.q, "q");
+  const box = add("div", "");
+  const feedback = add("div", "");
+  item.answers.forEach((answer, i) => {
+    const btn = add("button", "ABCD"[i] + ". " + answer, "", box);
+    btn.onclick = () => choose(btn, i, item, box, feedback);
+  });
+}
+
+function choose(btn, i, item, box, feedback) {
+  tries++;
+  if (tries === 1) picks[index] = "ABCD"[i];
+  feedback.innerHTML = "";
+  if (i !== item.correct) {
+    btn.className = "wrong";
+    btn.disabled = true;
+    add("p", "Chưa đúng. Gợi ý: " + item.hint, "note", feedback);
+    return;
+  }
+  btn.className = "right";
+  Array.from(box.children).forEach(b => b.disabled = true);
+  const won = Math.max(1, 4 - tries);
+  stars += won;
+  if (item.code) code.push(item.code);
+  add("p", "Đúng rồi! +" + won + " sao. " + item.explain + (item.code ? "  Mảnh mã: " + item.code : ""), "note", feedback);
+  const last = index === GAME.questions.length - 1;
+  add("button", last ? "Xem kết quả" : "Câu tiếp theo", "next", feedback).onclick = () => {
+    index++;
+    if (index < GAME.questions.length) show(); else finish();
+  };
+}
+
+function resultLine() {
+  return "KQ " + GAME.level + " " + GAME.date + ": " + picks.map((p, i) => (i + 1) + p).join(" ");
+}
+
+function finish() {
+  app.innerHTML = "";
+  add("h1", "🎉 Con làm xong rồi!");
+  add("p", "Số sao: " + stars + "/" + GAME.questions.length * 3, "q");
+  if (code.length) {
+    add("p", "Mã bí mật của con:", "q");
+    add("div", code.join(""), "code");
+  }
+  add("p", "Bước cuối: bấm nút dưới để chép kết quả, rồi dán vào nhóm Zalo cho thầy cô chấm.", "q");
+  const out = add("input", "");
+  out.value = resultLine();
+  out.readOnly = true;
+  const copy = add("button", "Sao chép kết quả", "next");
+  copy.onclick = () => {
+    out.select();
+    const done = () => copy.textContent = "Đã chép! Mở Zalo và dán vào nhóm.";
+    const fail = () => copy.textContent = "Chưa chép được. Con giữ vào ô trên để chép nhé.";
+    const old = () => { if (document.execCommand("copy")) done(); else fail(); };
+    if (navigator.clipboard) navigator.clipboard.writeText(out.value).then(done, old); else old();
+  };
+  add("p", "Thử thách thêm: " + GAME.challenge, "note");
+  add("button", "Chơi lại để luyện", "").onclick = start;
+}
+
+start();
+</script>
+</body>
+</html>
