@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gia sư Papi</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#14213d;color:#1d1d1d;display:flex;justify-content:center;padding:16px}
+  main{background:#fff;border-radius:16px;padding:24px;max-width:560px;width:100%;align-self:flex-start}
+  h1{margin:0 0 4px;font-size:1.5rem}
+  .info{color:#666;font-size:.95rem}
+  .q{font-size:1.2rem;line-height:1.5}
+  button{display:block;width:100%;margin:10px 0;padding:14px;font-size:1.1rem;border:2px solid #cbd5e1;border-radius:10px;background:#f8fafc;color:#1d1d1d;cursor:pointer;text-align:left}
+  button:disabled{cursor:default;color:#555}
+  input{width:100%;padding:12px;font-size:1.05rem;border:2px dashed #fca311;border-radius:10px}
+  .right{background:#d1fae5;border-color:#10b981}
+  .wrong{background:#fee2e2;border-color:#ef4444}
+  .note{background:#fef3c7;border-radius:10px;padding:12px;margin:10px 0;line-height:1.5}
+  .next{background:#fca311;border-color:#fca311;text-align:center;font-weight:bold}
+  .code{font-size:2rem;letter-spacing:10px;text-align:center;margin:12px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// ===== DỮ LIỆU: mỗi ngày chỉ thay khối này =====
+const GAME = {
+  level: "L6",
+  date: "23/12",
+  title: "🗝 Mở rương văn học",
+  story: "Trong rương có một mã gồm 6 ký tự. Mỗi câu con giải đúng sẽ mở được một ổ khoá và lấy được 1 ký tự.",
+  challenge: "Con hãy viết một câu có dùng so sánh về một món ăn trong nhà.",
+  questions: [
+    { title: "Cửa 1 - Truyền thuyết",
+      q: "Nhân vật chính trong truyền thuyết “Thánh Gióng” là ai?",
+      answers: ["Sơn Tinh", "Thạch Sanh", "Lang Liêu", "Gióng"], correct: 3,
+      hint: "Cậu bé làng Phù Đổng, cất tiếng nói rồi lớn bổng lên đánh giặc Ân.",
+      explain: "Nhân vật chính là Gióng, cậu bé làng Phù Đổng đánh giặc Ân.", code: "G" },
+    { title: "Cửa 2 - Thơ lục bát",
+      q: "Trong thơ lục bát, câu bát có bao nhiêu tiếng?",
+      answers: ["4 tiếng", "6 tiếng", "8 tiếng", "10 tiếng"], correct: 2,
+      hint: "Câu lục có 6 tiếng. Câu bát đi sau nó dài hơn.",
+      explain: "Thơ lục bát có một câu lục 6 tiếng, rồi đến một câu bát 8 tiếng.", code: "8" },
+    { title: "Cửa 3 - Từ ghép hay từ láy",
+      q: "Từ nào là từ ghép?",
+      answers: ["lung linh", "bàn ghế", "rì rầm", "xinh xắn"], correct: 1,
+      hint: "Từ ghép gồm các tiếng có nghĩa ghép lại. Từ láy thì các tiếng lặp âm hoặc vần.",
+      explain: "Bàn và ghế đều có nghĩa, ghép lại thành từ ghép. Lung linh, rì rầm, xinh xắn là từ láy.", code: "B" },
+    { title: "Cửa 4 - Biện pháp tu từ",
+      q: "Câu “Trăng như chiếc đĩa bạc.” dùng biện pháp tu từ nào?",
+      answers: ["so sánh", "nhân hóa", "ẩn dụ", "điệp ngữ"], correct: 0,
+      hint: "Tìm từ nối hai sự vật có nét giống nhau. Câu này có chữ “như”.",
+      explain: "Trăng được ví với chiếc đĩa bạc, có chữ “như” nên là so sánh.", code: "S" },
+    { title: "Cửa 5 - Người kể chuyện",
+      q: "Khi người kể xưng “tôi” và trực tiếp tham gia câu chuyện, đó là ngôi kể thứ mấy?",
+      answers: ["ngôi thứ hai", "ngôi thứ ba", "ngôi thứ nhất", "ngôi thứ bốn"], correct: 2,
+      hint: "Người kể xưng “tôi” là người trong chuyện. Hãy nghĩ xem đó là ngôi thứ mấy.",
+      explain: "Người kể xưng “tôi” và tham gia câu chuyện là ngôi kể thứ nhất.", code: "N" },
+    { title: "Cửa 6 - Nhân hóa",
+      q: "Câu nào dùng biện pháp nhân hóa?",
+      answers: ["Con mèo ngủ trên ghế.", "Cơn gió vui đùa trên cánh đồng lúa.", "Mây như bông gòn trắng.", "Mặt trời đỏ rực như lửa."], correct: 1,
+      hint: "Nhân hóa là gán cho vật những việc chỉ người mới làm.",
+      explain: "Gió được gán hành động vui đùa như con người, nên là nhân hóa.", code: "C" }
+  ]
+};
+// ===== HẾT DỮ LIỆU =====
+
+const app = document.getElementById("app");
+let index = 0, stars = 0, tries = 0, code = [], picks = [];
+
+function add(tag, text, cls, parent) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  (parent || app).appendChild(el);
+  return el;
+}
+
+function start() {
+  index = 0; stars = 0; code = []; picks = [];
+  app.innerHTML = "";
+  add("h1", GAME.title);
+  add("p", GAME.story, "q");
+  add("p", "Đúng ngay: 3 sao. Đúng lần hai: 2 sao. Đúng sau đó: 1 sao. Thầy cô chấm theo lần chọn ĐẦU TIÊN, nên con đọc kỹ rồi hãy bấm.", "note");
+  add("button", "Bắt đầu chơi", "next").onclick = show;
+}
+
+function show() {
+  const item = GAME.questions[index];
+  tries = 0;
+  app.innerHTML = "";
+  add("div", "Câu " + (index + 1) + "/" + GAME.questions.length + "  ·  ⭐ " + stars, "info");
+  add("h1", item.title);
+  add("p", item.q, "q");
+  const box = add("div", "");
+  const feedback = add("div", "");
+  item.answers.forEach((answer, i) => {
+    const btn = add("button", "ABCD"[i] + ". " + answer, "", box);
+    btn.onclick = () => choose(btn, i, item, box, feedback);
+  });
+}
+
+function choose(btn, i, item, box, feedback) {
+  tries++;
+  if (tries === 1) picks[index] = "ABCD"[i];
+  feedback.innerHTML = "";
+  if (i !== item.correct) {
+    btn.className = "wrong";
+    btn.disabled = true;
+    add("p", "Chưa đúng. Gợi ý: " + item.hint, "note", feedback);
+    return;
+  }
+  btn.className = "right";
+  Array.from(box.children).forEach(b => b.disabled = true);
+  const won = Math.max(1, 4 - tries);
+  stars += won;
+  if (item.code) code.push(item.code);
+  add("p", "Đúng rồi! +" + won + " sao. " + item.explain + (item.code ? "  Mảnh mã: " + item.code : ""), "note", feedback);
+  const last = index === GAME.questions.length - 1;
+  add("button", last ? "Xem kết quả" : "Câu tiếp theo", "next", feedback).onclick = () => {
+    index++;
+    if (index < GAME.questions.length) show(); else finish();
+  };
+}
+
+function resultLine() {
+  return "KQ " + GAME.level + " " + GAME.date + ": " + picks.map((p, i) => (i + 1) + p).join(" ");
+}
+
+function finish() {
+  app.innerHTML = "";
+  add("h1", "🎉 Con làm xong rồi!");
+  add("p", "Số sao: " + stars + "/" + GAME.questions.length * 3, "q");
+  if (code.length) {
+    add("p", "Mã bí mật của con:", "q");
+    add("div", code.join(""), "code");
+  }
+  add("p", "Bước cuối: bấm nút dưới để chép kết quả, rồi dán vào nhóm Zalo cho thầy cô chấm.", "q");
+  const out = add("input", "");
+  out.value = resultLine();
+  out.readOnly = true;
+  const copy = add("button", "Sao chép kết quả", "next");
+  copy.onclick = () => {
+    out.select();
+    const done = () => copy.textContent = "Đã chép! Mở Zalo và dán vào nhóm.";
+    const fail = () => copy.textContent = "Chưa chép được. Con giữ vào ô trên để chép nhé.";
+    const old = () => { if (document.execCommand("copy")) done(); else fail(); };
+    if (navigator.clipboard) navigator.clipboard.writeText(out.value).then(done, old); else old();
+  };
+  add("p", "Thử thách thêm: " + GAME.challenge, "note");
+  add("button", "Chơi lại để luyện", "").onclick = start;
+}
+
+start();
+</script>
+</body>
+</html>
