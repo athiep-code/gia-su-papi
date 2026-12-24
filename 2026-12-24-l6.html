@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gia sư Papi</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#14213d;color:#1d1d1d;display:flex;justify-content:center;padding:16px}
+  main{background:#fff;border-radius:16px;padding:24px;max-width:560px;width:100%;align-self:flex-start}
+  h1{margin:0 0 4px;font-size:1.5rem}
+  .info{color:#666;font-size:.95rem}
+  .q{font-size:1.2rem;line-height:1.5}
+  button{display:block;width:100%;margin:10px 0;padding:14px;font-size:1.1rem;border:2px solid #cbd5e1;border-radius:10px;background:#f8fafc;color:#1d1d1d;cursor:pointer;text-align:left}
+  button:disabled{cursor:default;color:#555}
+  input{width:100%;padding:12px;font-size:1.05rem;border:2px dashed #fca311;border-radius:10px}
+  .right{background:#d1fae5;border-color:#10b981}
+  .wrong{background:#fee2e2;border-color:#ef4444}
+  .note{background:#fef3c7;border-radius:10px;padding:12px;margin:10px 0;line-height:1.5}
+  .next{background:#fca311;border-color:#fca311;text-align:center;font-weight:bold}
+  .code{font-size:2rem;letter-spacing:10px;text-align:center;margin:12px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// ===== DỮ LIỆU: mỗi ngày chỉ thay khối này =====
+// answers hiện đúng thứ tự A, B, C, D. correct là vị trí đáp án đúng (0=A, 1=B, 2=C, 3=D).
+// Trang công khai: KHÔNG ghi tên con vào đây. level là "L3" hoặc "L6", date dạng "dd/mm".
+const GAME = {
+  level: "L6",
+  date: "24/12",
+  title: "🔬 Phòng thí nghiệm bí mật",
+  story: "Phòng thí nghiệm có 6 cửa khoa học. Mỗi cửa giải đúng sẽ mở ra 1 chữ số của mã khóa.",
+  challenge: "Con hãy tìm 1 vật trong nhà, đoán xem nó đang ở thể rắn, lỏng hay khí, rồi giải thích cho ba mẹ nghe.",
+  questions: [
+    { title: "Cửa 1 - Đơn vị đo",
+      q: "Đơn vị đo độ dài trong hệ đo lường quốc tế (SI) là gì?",
+      answers: ["Kilôgam", "Giây", "Mét", "Độ C"], correct: 2,
+      hint: "Đơn vị này dùng để đo chiều dài cái bàn hay quãng đường.",
+      explain: "Đơn vị đo độ dài chuẩn là mét (m).", code: "5" },
+    { title: "Cửa 2 - Thể của chất",
+      q: "Chất ở thể nào có hình dạng và thể tích xác định?",
+      answers: ["Thể rắn", "Thể lỏng", "Thể khí", "Cả ba thể đều vậy"], correct: 0,
+      hint: "Hãy nghĩ đến viên gạch hoặc quyển sách: chúng giữ nguyên hình dạng.",
+      explain: "Chất rắn có hình dạng và thể tích xác định. Chất lỏng có thể tích xác định nhưng không có hình dạng riêng.", code: "1" },
+    { title: "Cửa 3 - Trong tế bào",
+      q: "Bộ phận nào chỉ có ở tế bào thực vật, không có ở tế bào động vật?",
+      answers: ["Màng sinh chất", "Nhân tế bào", "Chất tế bào", "Thành tế bào"], correct: 3,
+      hint: "Bộ phận này nằm bên ngoài màng sinh chất và giúp tế bào thực vật cứng chắc.",
+      explain: "Thành tế bào chỉ có ở tế bào thực vật. Màng sinh chất, nhân và chất tế bào có ở cả hai loại.", code: "4" },
+    { title: "Cửa 4 - Lực kéo xuống",
+      q: "Lực nào làm quả táo rơi từ trên cây xuống đất?",
+      answers: ["Lực ma sát", "Trọng lực", "Lực đẩy", "Lực từ"], correct: 1,
+      hint: "Lực này do Trái Đất hút mọi vật về phía mình.",
+      explain: "Trọng lực là lực Trái Đất hút các vật, nên quả táo rơi xuống đất.", code: "3" },
+    { title: "Cửa 5 - Tách chất",
+      q: "Muốn tách cát ra khỏi hỗn hợp cát và nước, cách nào phù hợp nhất?",
+      answers: ["Lọc", "Thổi mạnh lên hỗn hợp", "Khuấy đều cho cát tan", "Thêm đường vào"], correct: 0,
+      hint: "Hãy nghĩ đến vật có lỗ nhỏ để giữ chất rắn lại, còn nước chảy qua.",
+      explain: "Lọc giữ cát (chất không tan trong nước) lại trên giấy lọc, nước chảy qua.", code: "2" },
+    { title: "Cửa 6 - Bình chia độ",
+      q: "Mực nước trong bình chia độ là 40 mL. Thả viên bi vào, mực nước lên tới 55 mL. Thể tích viên bi là bao nhiêu?",
+      answers: ["55 mL", "95 mL", "15 mL", "25 mL"], correct: 2,
+      hint: "Thể tích viên bi bằng mực nước sau khi thả trừ mực nước trước khi thả.",
+      explain: "55 - 40 = 15 mL. Thể tích viên bi là 15 mL.", code: "8" }
+  ]
+};
+// ===== HẾT DỮ LIỆU =====
+
+const app = document.getElementById("app");
+let index = 0, stars = 0, tries = 0, code = [], picks = [];
+
+function add(tag, text, cls, parent) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  (parent || app).appendChild(el);
+  return el;
+}
+
+function start() {
+  index = 0; stars = 0; code = []; picks = [];
+  app.innerHTML = "";
+  add("h1", GAME.title);
+  add("p", GAME.story, "q");
+  add("p", "Đúng ngay: 3 sao. Đúng lần hai: 2 sao. Đúng sau đó: 1 sao. Thầy cô chấm theo lần chọn ĐẦU TIÊN, nên con đọc kỹ rồi hãy bấm.", "note");
+  add("button", "Bắt đầu chơi", "next").onclick = show;
+}
+
+function show() {
+  const item = GAME.questions[index];
+  tries = 0;
+  app.innerHTML = "";
+  add("div", "Câu " + (index + 1) + "/" + GAME.questions.length + "  ·  ⭐ " + stars, "info");
+  add("h1", item.title);
+  add("p", item.q, "q");
+  const box = add("div", "");
+  const feedback = add("div", "");
+  item.answers.forEach((answer, i) => {
+    const btn = add("button", "ABCD"[i] + ". " + answer, "", box);
+    btn.onclick = () => choose(btn, i, item, box, feedback);
+  });
+}
+
+function choose(btn, i, item, box, feedback) {
+  tries++;
+  if (tries === 1) picks[index] = "ABCD"[i];
+  feedback.innerHTML = "";
+  if (i !== item.correct) {
+    btn.className = "wrong";
+    btn.disabled = true;
+    add("p", "Chưa đúng. Gợi ý: " + item.hint, "note", feedback);
+    return;
+  }
+  btn.className = "right";
+  Array.from(box.children).forEach(b => b.disabled = true);
+  const won = Math.max(1, 4 - tries);
+  stars += won;
+  if (item.code) code.push(item.code);
+  add("p", "Đúng rồi! +" + won + " sao. " + item.explain + (item.code ? "  Mảnh mã: " + item.code : ""), "note", feedback);
+  const last = index === GAME.questions.length - 1;
+  add("button", last ? "Xem kết quả" : "Câu tiếp theo", "next", feedback).onclick = () => {
+    index++;
+    if (index < GAME.questions.length) show(); else finish();
+  };
+}
+
+function resultLine() {
+  return "KQ " + GAME.level + " " + GAME.date + ": " + picks.map((p, i) => (i + 1) + p).join(" ");
+}
+
+function finish() {
+  app.innerHTML = "";
+  add("h1", "🎉 Con làm xong rồi!");
+  add("p", "Số sao: " + stars + "/" + GAME.questions.length * 3, "q");
+  if (code.length) {
+    add("p", "Mã bí mật của con:", "q");
+    add("div", code.join(""), "code");
+  }
+  add("p", "Bước cuối: bấm nút dưới để chép kết quả, rồi dán vào nhóm Zalo cho thầy cô chấm.", "q");
+  const out = add("input", "");
+  out.value = resultLine();
+  out.readOnly = true;
+  const copy = add("button", "Sao chép kết quả", "next");
+  copy.onclick = () => {
+    out.select();
+    const done = () => copy.textContent = "Đã chép! Mở Zalo và dán vào nhóm.";
+    const fail = () => copy.textContent = "Chưa chép được. Con giữ vào ô trên để chép nhé.";
+    const old = () => { if (document.execCommand("copy")) done(); else fail(); };
+    if (navigator.clipboard) navigator.clipboard.writeText(out.value).then(done, old); else old();
+  };
+  add("p", "Thử thách thêm: " + GAME.challenge, "note");
+  add("button", "Chơi lại để luyện", "").onclick = start;
+}
+
+start();
+</script>
+</body>
+</html>
