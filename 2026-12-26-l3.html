@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gia sư Papi</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#14213d;color:#1d1d1d;display:flex;justify-content:center;padding:16px}
+  main{background:#fff;border-radius:16px;padding:24px;max-width:560px;width:100%;align-self:flex-start}
+  h1{margin:0 0 4px;font-size:1.5rem}
+  .info{color:#666;font-size:.95rem}
+  .q{font-size:1.2rem;line-height:1.5}
+  button{display:block;width:100%;margin:10px 0;padding:14px;font-size:1.1rem;border:2px solid #cbd5e1;border-radius:10px;background:#f8fafc;color:#1d1d1d;cursor:pointer;text-align:left}
+  button:disabled{cursor:default;color:#555}
+  input{width:100%;padding:12px;font-size:1.05rem;border:2px dashed #fca311;border-radius:10px}
+  .right{background:#d1fae5;border-color:#10b981}
+  .wrong{background:#fee2e2;border-color:#ef4444}
+  .note{background:#fef3c7;border-radius:10px;padding:12px;margin:10px 0;line-height:1.5}
+  .next{background:#fca311;border-color:#fca311;text-align:center;font-weight:bold}
+  .code{font-size:2rem;letter-spacing:10px;text-align:center;margin:12px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// ===== DỮ LIỆU: mỗi ngày chỉ thay khối này =====
+// answers hiện đúng thứ tự A, B, C, D. correct là vị trí đáp án đúng (0=A, 1=B, 2=C, 3=D).
+// Trang công khai: KHÔNG ghi tên con vào đây. level là "L3" hoặc "L6", date dạng "dd/mm".
+const GAME = {
+  level: "L3",
+  date: "26/12",
+  title: "🧭 Thám hiểm chữ nghĩa",
+  story: "Con là nhà thám hiểm. Đi qua 5 chặng chữ nghĩa là tới kho báu. Mỗi chặng có một câu hỏi.",
+  challenge: "Con đặt một câu có từ 'chạy' và một câu có dấu chấm than (!).",
+  questions: [
+    { title: "Chặng 1 - Tên của sự vật",
+      q: "Từ nào là danh từ chỉ con vật?",
+      answers: ["nhảy", "xanh", "mèo", "đẹp"], correct: 2,
+      hint: "Danh từ là từ gọi tên người, con vật, đồ vật. Hãy tìm từ là tên một loài vật.",
+      explain: "Mèo là tên một loài vật, nên là danh từ. Nhảy là động từ, xanh và đẹp là tính từ." },
+    { title: "Chặng 2 - Dấu câu",
+      q: "Câu nào dùng dấu chấm than (!) đúng?",
+      answers: ["Ôi, hoa đẹp quá!", "Mẹ ơi, con đói.", "Trời mưa rồi?", "Bạn tên là gì?"], correct: 0,
+      hint: "Dấu chấm than thường đặt sau câu thể hiện cảm xúc như vui mừng hay ngạc nhiên.",
+      explain: "Câu 'Ôi, hoa đẹp quá!' bộc lộ cảm xúc ngạc nhiên nên dùng dấu chấm than." },
+    { title: "Chặng 3 - Hành động",
+      q: "Từ nào là động từ, chỉ hành động?",
+      answers: ["bàn", "chạy", "đỏ", "sách"], correct: 1,
+      hint: "Động từ là từ chỉ hành động. Thử điền vào chỗ trống: 'Bé đang ___'.",
+      explain: "Chạy là hành động nên là động từ. Bàn và sách là danh từ, đỏ là tính từ." },
+    { title: "Chặng 4 - Màu sắc",
+      q: "Từ nào chỉ màu sắc?",
+      answers: ["hoa", "nở", "cúc", "vàng"], correct: 3,
+      hint: "Từ chỉ màu sắc là tên của một màu mà mắt mình nhìn thấy.",
+      explain: "Vàng là tên một màu. Hoa và cúc là sự vật, nở là hoạt động." },
+    { title: "Chặng 5 - Viết hoa",
+      q: "Câu nào viết đúng, có tên riêng viết hoa?",
+      answers: ["hà Nội là thủ đô.", "Hà Nội là thủ đô.", "Hà nội là thủ đô.", "hà nội là thủ đô."], correct: 1,
+      hint: "Tên riêng của địa danh hay tên người luôn viết hoa chữ cái đầu của mỗi tiếng.",
+      explain: "Hà Nội là tên riêng nên mỗi tiếng đều viết hoa chữ cái đầu." }
+  ]
+};
+// ===== HẾT DỮ LIỆU =====
+
+const app = document.getElementById("app");
+let index = 0, stars = 0, tries = 0, code = [], picks = [];
+
+function add(tag, text, cls, parent) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  (parent || app).appendChild(el);
+  return el;
+}
+
+function start() {
+  index = 0; stars = 0; code = []; picks = [];
+  app.innerHTML = "";
+  add("h1", GAME.title);
+  add("p", GAME.story, "q");
+  add("p", "Đúng ngay: 3 sao. Đúng lần hai: 2 sao. Đúng sau đó: 1 sao. Thầy cô chấm theo lần chọn ĐẦU TIÊN, nên con đọc kỹ rồi hãy bấm.", "note");
+  add("button", "Bắt đầu chơi", "next").onclick = show;
+}
+
+function show() {
+  const item = GAME.questions[index];
+  tries = 0;
+  app.innerHTML = "";
+  add("div", "Câu " + (index + 1) + "/" + GAME.questions.length + "  ·  ⭐ " + stars, "info");
+  add("h1", item.title);
+  add("p", item.q, "q");
+  const box = add("div", "");
+  const feedback = add("div", "");
+  item.answers.forEach((answer, i) => {
+    const btn = add("button", "ABCD"[i] + ". " + answer, "", box);
+    btn.onclick = () => choose(btn, i, item, box, feedback);
+  });
+}
+
+function choose(btn, i, item, box, feedback) {
+  tries++;
+  if (tries === 1) picks[index] = "ABCD"[i];
+  feedback.innerHTML = "";
+  if (i !== item.correct) {
+    btn.className = "wrong";
+    btn.disabled = true;
+    add("p", "Chưa đúng. Gợi ý: " + item.hint, "note", feedback);
+    return;
+  }
+  btn.className = "right";
+  Array.from(box.children).forEach(b => b.disabled = true);
+  const won = Math.max(1, 4 - tries);
+  stars += won;
+  if (item.code) code.push(item.code);
+  add("p", "Đúng rồi! +" + won + " sao. " + item.explain + (item.code ? "  Mảnh mã: " + item.code : ""), "note", feedback);
+  const last = index === GAME.questions.length - 1;
+  add("button", last ? "Xem kết quả" : "Câu tiếp theo", "next", feedback).onclick = () => {
+    index++;
+    if (index < GAME.questions.length) show(); else finish();
+  };
+}
+
+function resultLine() {
+  return "KQ " + GAME.level + " " + GAME.date + ": " + picks.map((p, i) => (i + 1) + p).join(" ");
+}
+
+function finish() {
+  app.innerHTML = "";
+  add("h1", "🎉 Con làm xong rồi!");
+  add("p", "Số sao: " + stars + "/" + GAME.questions.length * 3, "q");
+  if (code.length) {
+    add("p", "Mã bí mật của con:", "q");
+    add("div", code.join(""), "code");
+  }
+  add("p", "Bước cuối: bấm nút dưới để chép kết quả, rồi dán vào nhóm Zalo cho thầy cô chấm.", "q");
+  const out = add("input", "");
+  out.value = resultLine();
+  out.readOnly = true;
+  const copy = add("button", "Sao chép kết quả", "next");
+  copy.onclick = () => {
+    out.select();
+    const done = () => copy.textContent = "Đã chép! Mở Zalo và dán vào nhóm.";
+    const fail = () => copy.textContent = "Chưa chép được. Con giữ vào ô trên để chép nhé.";
+    const old = () => { if (document.execCommand("copy")) done(); else fail(); };
+    if (navigator.clipboard) navigator.clipboard.writeText(out.value).then(done, old); else old();
+  };
+  add("p", "Thử thách thêm: " + GAME.challenge, "note");
+  add("button", "Chơi lại để luyện", "").onclick = start;
+}
+
+start();
+</script>
+</body>
+</html>
