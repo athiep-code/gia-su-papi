@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gia sư Papi</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#14213d;color:#1d1d1d;display:flex;justify-content:center;padding:16px}
+  main{background:#fff;border-radius:16px;padding:24px;max-width:560px;width:100%;align-self:flex-start}
+  h1{margin:0 0 4px;font-size:1.5rem}
+  .info{color:#666;font-size:.95rem}
+  .q{font-size:1.2rem;line-height:1.5}
+  button{display:block;width:100%;margin:10px 0;padding:14px;font-size:1.1rem;border:2px solid #cbd5e1;border-radius:10px;background:#f8fafc;color:#1d1d1d;cursor:pointer;text-align:left}
+  button:disabled{cursor:default;color:#555}
+  input{width:100%;padding:12px;font-size:1.05rem;border:2px dashed #fca311;border-radius:10px}
+  .right{background:#d1fae5;border-color:#10b981}
+  .wrong{background:#fee2e2;border-color:#ef4444}
+  .note{background:#fef3c7;border-radius:10px;padding:12px;margin:10px 0;line-height:1.5}
+  .next{background:#fca311;border-color:#fca311;text-align:center;font-weight:bold}
+  .code{font-size:2rem;letter-spacing:10px;text-align:center;margin:12px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// ===== DỮ LIỆU: mỗi ngày chỉ thay khối này =====
+// answers hiện đúng thứ tự A, B, C, D. correct là vị trí đáp án đúng (0=A, 1=B, 2=C, 3=D).
+// Trang công khai: KHÔNG ghi tên con vào đây. level là "L3" hoặc "L6", date dạng "dd/mm".
+const GAME = {
+  level: "L6",
+  date: "26/12",
+  title: "🗺️ Chuyến đi qua thời gian và bản đồ",
+  story: "Con là nhà thám hiểm. Mỗi cửa là một trạm lịch sử hoặc địa lí. Trả lời đúng hết các cửa để mở kho báu.",
+  challenge: "Con vẽ bản đồ nhỏ của nhà mình, tự chọn tỉ lệ rồi tính khoảng cách thực tế giữa hai phòng.",
+  questions: [
+    { title: "Cửa 1 - Nhà nước đầu tiên",
+      q: "Nhà nước đầu tiên của người Việt trong lịch sử có tên là gì?",
+      answers: ["Đại Việt", "Văn Lang", "Âu Lạc", "Đại Cồ Việt"], correct: 1,
+      hint: "Tên nước này gắn với thời các vua Hùng, khi người Lạc Việt sinh sống ở vùng sông Hồng.",
+      explain: "Nhà nước Văn Lang do các vua Hùng đứng đầu." },
+    { title: "Cửa 2 - Dòng sông lịch sử",
+      q: "Nền văn minh cổ đại nào hình thành bên bờ sông Nin?",
+      answers: ["Ấn Độ", "Lưỡng Hà", "Trung Quốc", "Ai Cập"], correct: 3,
+      hint: "Nơi này có kim tự tháp nổi tiếng và chữ viết tượng hình.",
+      explain: "Ai Cập cổ đại phát triển dọc sông Nin ở châu Phi." },
+    { title: "Cửa 3 - Ngày và đêm",
+      q: "Trái Đất tự quay quanh trục của nó một vòng mất khoảng bao lâu?",
+      answers: ["24 giờ", "12 giờ", "365 ngày", "1 tháng"], correct: 0,
+      hint: "Thời gian này tạo nên một ngày trọn vẹn, gồm cả ngày và đêm.",
+      explain: "Trái Đất tự quay một vòng khoảng 24 giờ, tạo ra ngày và đêm." },
+    { title: "Cửa 4 - Đường vĩ tuyến gốc",
+      q: "Đường vĩ tuyến 0 độ có tên gọi là gì, chia Trái Đất thành Bắc bán cầu và Nam bán cầu?",
+      answers: ["Chí tuyến", "Kinh tuyến gốc", "Xích đạo", "Vòng cực"], correct: 2,
+      hint: "Đây là đường nằm ngang, có vĩ độ bằng 0 độ.",
+      explain: "Xích đạo là vĩ tuyến 0 độ, chia Trái Đất thành hai bán cầu." },
+    { title: "Cửa 5 - Bản đồ tỉ lệ",
+      q: "Trên bản đồ tỉ lệ 1:100 000, đoạn đường dài 3 cm. Ngoài thực tế, đoạn đường đó dài bao nhiêu km?",
+      answers: ["30 km", "3 km", "0,3 km", "300 km"], correct: 1,
+      hint: "Nhân 3 cm với 100 000, được số cm. Nhớ rằng 1 km = 100 000 cm.",
+      explain: "3 cm × 100 000 = 300 000 cm = 3 000 m = 3 km." },
+    { title: "Cửa 6 - Ngày giỗ Tổ",
+      q: "Ngày Giỗ Tổ Hùng Vương là ngày nào (tính theo âm lịch)?",
+      answers: ["15/8 âm lịch", "2/9 âm lịch", "30/4 dương lịch", "10/3 âm lịch"], correct: 3,
+      hint: "Ngày này rơi vào tháng 3 âm lịch, đầu mùa xuân.",
+      explain: "Giỗ Tổ Hùng Vương là ngày mùng 10 tháng 3 âm lịch." }
+  ]
+};
+// ===== HẾT DỮ LIỆU =====
+
+const app = document.getElementById("app");
+let index = 0, stars = 0, tries = 0, code = [], picks = [];
+
+function add(tag, text, cls, parent) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  (parent || app).appendChild(el);
+  return el;
+}
+
+function start() {
+  index = 0; stars = 0; code = []; picks = [];
+  app.innerHTML = "";
+  add("h1", GAME.title);
+  add("p", GAME.story, "q");
+  add("p", "Đúng ngay: 3 sao. Đúng lần hai: 2 sao. Đúng sau đó: 1 sao. Thầy cô chấm theo lần chọn ĐẦU TIÊN, nên con đọc kỹ rồi hãy bấm.", "note");
+  add("button", "Bắt đầu chơi", "next").onclick = show;
+}
+
+function show() {
+  const item = GAME.questions[index];
+  tries = 0;
+  app.innerHTML = "";
+  add("div", "Câu " + (index + 1) + "/" + GAME.questions.length + "  ·  ⭐ " + stars, "info");
+  add("h1", item.title);
+  add("p", item.q, "q");
+  const box = add("div", "");
+  const feedback = add("div", "");
+  item.answers.forEach((answer, i) => {
+    const btn = add("button", "ABCD"[i] + ". " + answer, "", box);
+    btn.onclick = () => choose(btn, i, item, box, feedback);
+  });
+}
+
+function choose(btn, i, item, box, feedback) {
+  tries++;
+  if (tries === 1) picks[index] = "ABCD"[i];
+  feedback.innerHTML = "";
+  if (i !== item.correct) {
+    btn.className = "wrong";
+    btn.disabled = true;
+    add("p", "Chưa đúng. Gợi ý: " + item.hint, "note", feedback);
+    return;
+  }
+  btn.className = "right";
+  Array.from(box.children).forEach(b => b.disabled = true);
+  const won = Math.max(1, 4 - tries);
+  stars += won;
+  if (item.code) code.push(item.code);
+  add("p", "Đúng rồi! +" + won + " sao. " + item.explain + (item.code ? "  Mảnh mã: " + item.code : ""), "note", feedback);
+  const last = index === GAME.questions.length - 1;
+  add("button", last ? "Xem kết quả" : "Câu tiếp theo", "next", feedback).onclick = () => {
+    index++;
+    if (index < GAME.questions.length) show(); else finish();
+  };
+}
+
+function resultLine() {
+  return "KQ " + GAME.level + " " + GAME.date + ": " + picks.map((p, i) => (i + 1) + p).join(" ");
+}
+
+function finish() {
+  app.innerHTML = "";
+  add("h1", "🎉 Con làm xong rồi!");
+  add("p", "Số sao: " + stars + "/" + GAME.questions.length * 3, "q");
+  if (code.length) {
+    add("p", "Mã bí mật của con:", "q");
+    add("div", code.join(""), "code");
+  }
+  add("p", "Bước cuối: bấm nút dưới để chép kết quả, rồi dán vào nhóm Zalo cho thầy cô chấm.", "q");
+  const out = add("input", "");
+  out.value = resultLine();
+  out.readOnly = true;
+  const copy = add("button", "Sao chép kết quả", "next");
+  copy.onclick = () => {
+    out.select();
+    const done = () => copy.textContent = "Đã chép! Mở Zalo và dán vào nhóm.";
+    const fail = () => copy.textContent = "Chưa chép được. Con giữ vào ô trên để chép nhé.";
+    const old = () => { if (document.execCommand("copy")) done(); else fail(); };
+    if (navigator.clipboard) navigator.clipboard.writeText(out.value).then(done, old); else old();
+  };
+  add("p", "Thử thách thêm: " + GAME.challenge, "note");
+  add("button", "Chơi lại để luyện", "").onclick = start;
+}
+
+start();
+</script>
+</body>
+</html>
