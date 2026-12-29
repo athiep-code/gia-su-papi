@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>100 phép nhân</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#14213d;color:#1d1d1d;display:flex;justify-content:center;padding:16px}
+main{background:#fff;border-radius:16px;padding:24px;max-width:560px;width:100%;align-self:flex-start;text-align:center}
+.q{font-size:2.2rem;font-weight:bold;margin:16px 0}
+input,textarea,button{width:100%;margin:8px 0;padding:14px;font-size:1.3rem;border-radius:10px;border:2px solid #cbd5e1;text-align:center}
+button{background:#fca311;border-color:#fca311;font-weight:bold;cursor:pointer}
+.note{border-radius:10px;padding:12px;background:#fee2e2;font-size:1.15rem}
+.ok{background:#d1fae5}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const P = [[9,7],[9,3],[2,5],[3,6],[5,6],[4,6],[6,9],[8,9],[7,7],[2,4],[6,5],[9,8],[4,8],[2,9],[5,3],[2,6],[4,9],[7,6],[2,7],[4,4],[5,8],[4,5],[8,4],[4,3],[3,5],[8,7],[7,5],[3,3],[7,8],[9,9],[88,8],[15,8],[25,7],[95,6],[12,8],[51,6],[49,7],[18,3],[41,6],[98,9],[17,3],[53,3],[82,9],[65,9],[96,8],[15,3],[65,2],[42,2],[57,9],[19,2],[86,8],[52,6],[67,8],[32,4],[94,3],[12,4],[93,7],[38,6],[98,8],[24,3],[62,4],[17,7],[35,6],[87,2],[16,9],[77,2],[97,3],[22,4],[84,6],[86,4],[774,4],[196,3],[254,6],[243,3],[180,3],[610,9],[860,7],[593,3],[350,9],[633,6],[454,5],[156,7],[191,2],[278,8],[254,8],[383,3],[890,5],[634,7],[689,9],[376,9],[922,8],[120,3],[177,5],[592,3],[449,5],[390,7],[640,4],[793,7],[651,3],[208,9]];
+const KEY = "giasu-nhan100-29/12";
+const app = document.getElementById("app");
+let done = [];
+try { done = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+
+function add(tag, text, cls) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  app.appendChild(el);
+  return el;
+}
+function field(hint) {
+  const el = add("input", "");
+  el.placeholder = hint;
+  el.inputMode = "numeric";
+  return el;
+}
+const right = i => done[i] === P[i][0] * P[i][1];
+
+function show() {
+  const i = done.length;
+  if (i >= P.length) return finish();
+  const [a, b] = P[i];
+  app.innerHTML = "";
+  add("div", "Câu " + (i + 1) + "/" + P.length + ". Mỗi câu chỉ trả lời MỘT lần.");
+  add("div", a + " × " + b, "q");
+  const inp = field("Kết quả");
+  const btn = add("button", "Trả lời");
+  const send = () => {
+    if (done.length !== i) return;
+    if (!/^\d+$/.test(inp.value.trim())) {
+      btn.textContent = "Con điền đủ số rồi bấm nhé";
+      return;
+    }
+    done.push(Number(inp.value));
+    try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {}
+    inp.disabled = true;
+    const ok = right(i);
+    add("p", ok ? "Đúng rồi!" : "Chưa đúng. Đáp án là " + a * b, ok ? "note ok" : "note");
+    btn.textContent = i === P.length - 1 ? "Xem kết quả" : "Câu tiếp theo";
+    btn.onclick = show;
+  };
+  btn.onclick = send;
+  inp.onkeydown = e => { if (e.key === "Enter") send(); };
+  inp.focus();
+}
+
+function finish() {
+  const wrong = [];
+  done.forEach((x, i) => { if (!right(i)) wrong.push((i + 1) + "=" + x); });
+  app.innerHTML = "";
+  add("h1", "🎉 Con làm xong rồi!");
+  add("p", "Đúng " + (P.length - wrong.length) + "/" + P.length + " câu");
+  const out = add("textarea", "");
+  out.value = "KQ NHAN 29/12: đúng " + (P.length - wrong.length) + "/" + P.length + (wrong.length ? ". Sai: " + wrong.join(", ") : "");
+  out.readOnly = true;
+  out.rows = 4;
+  const copy = add("button", "Sao chép kết quả");
+  copy.onclick = () => {
+    out.select();
+    const ok = () => copy.textContent = "Đã chép! Mở Zalo và dán vào nhóm.";
+    const fail = () => copy.textContent = "Chưa chép được. Con giữ vào ô trên để chép nhé.";
+    const old = () => { if (document.execCommand("copy")) ok(); else fail(); };
+    if (navigator.clipboard) navigator.clipboard.writeText(out.value).then(ok, old); else old();
+  };
+}
+show();
+</script>
+</body>
+</html>
