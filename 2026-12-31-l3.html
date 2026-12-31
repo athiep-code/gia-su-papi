@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gia sư Papi</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#14213d;color:#1d1d1d;display:flex;justify-content:center;padding:16px}
+  main{background:#fff;border-radius:16px;padding:24px;max-width:560px;width:100%;align-self:flex-start}
+  h1{margin:0 0 4px;font-size:1.5rem}
+  .info{color:#666;font-size:.95rem}
+  .q{font-size:1.2rem;line-height:1.5}
+  button{display:block;width:100%;margin:10px 0;padding:14px;font-size:1.1rem;border:2px solid #cbd5e1;border-radius:10px;background:#f8fafc;color:#1d1d1d;cursor:pointer;text-align:left}
+  button:disabled{cursor:default;color:#555}
+  input{width:100%;padding:12px;font-size:1.05rem;border:2px dashed #fca311;border-radius:10px}
+  .right{background:#d1fae5;border-color:#10b981}
+  .wrong{background:#fee2e2;border-color:#ef4444}
+  .note{background:#fef3c7;border-radius:10px;padding:12px;margin:10px 0;line-height:1.5}
+  .next{background:#fca311;border-color:#fca311;text-align:center;font-weight:bold}
+  .code{font-size:2rem;letter-spacing:10px;text-align:center;margin:12px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// ===== DỮ LIỆU: mỗi ngày chỉ thay khối này =====
+// answers hiện đúng thứ tự A, B, C, D. correct là vị trí đáp án đúng (0=A, 1=B, 2=C, 3=D).
+// Trang công khai: KHÔNG ghi tên con vào đây. level là "L3" hoặc "L6", date dạng "dd/mm".
+const GAME = {
+  level: "L3",
+  date: "31/12",
+  title: "🧭 Thám hiểm cuộc sống quanh em",
+  story: "Hôm nay em đi thám hiểm cuộc sống quanh mình. Mỗi chặng làm đúng sẽ cho em một mảnh mã bí mật.",
+  challenge: "Em hãy kể cho ba mẹ 2 việc em làm để giữ an toàn khi đi đường.",
+  questions: [
+    { title: "Chặng 1 - Dưới nắng",
+      q: "Trời nắng to, em nên làm gì để tránh say nắng?",
+      answers: ["Chạy nhảy thật lâu dưới nắng", "Đội mũ và uống đủ nước", "Nằm ngủ ngoài sân", "Nhịn uống nước cho đỡ mệt"], correct: 1,
+      hint: "Say nắng là cơ thể bị nóng và mất nhiều nước. Điều gì giúp cơ thể mát và đủ nước?",
+      explain: "Đội mũ che nắng và uống đủ nước giúp cơ thể mát, không bị mất nước.", code: "2" },
+    { title: "Chặng 2 - Qua đường",
+      q: "Khi qua đường, em nên đi ở đâu?",
+      answers: ["Đi giữa đường cho nhanh", "Chạy ngang qua đường", "Đi ngược chiều xe", "Đi qua vạch kẻ dành cho người đi bộ"], correct: 3,
+      hint: "Vạch kẻ trắng trên đường là chỗ dành riêng cho người đi bộ.",
+      explain: "Đi qua vạch kẻ dành cho người đi bộ là cách an toàn nhất.", code: "4" },
+    { title: "Chặng 3 - Âm thanh",
+      q: "Bộ phận nào giúp em nghe thấy âm thanh?",
+      answers: ["Mắt", "Mũi", "Tai", "Miệng"], correct: 2,
+      hint: "Khi có tiếng chim hót, em dùng bộ phận nào để nghe?",
+      explain: "Tai giúp em nghe thấy âm thanh.", code: "3" },
+    { title: "Chặng 4 - Nước uống",
+      q: "Em nên uống loại nước nào để bảo vệ sức khỏe?",
+      answers: ["Nước đun sôi để nguội", "Nước ao hồ", "Nước rãnh", "Nước vũng bẩn"], correct: 0,
+      hint: "Nước uống phải sạch. Cách làm nước sạch đơn giản nhất là đun sôi.",
+      explain: "Nước đun sôi để nguội là nước sạch, an toàn để uống.", code: "1" },
+    { title: "Chặng 5 - Khói lửa",
+      q: "Khi thấy khói lửa trong nhà, em nên làm gì đầu tiên?",
+      answers: ["Chạy đi lấy đồ chơi", "Đứng lại xem cho biết", "Hô to và báo ngay cho người lớn", "Tự chạy vào bếp dập lửa một mình"], correct: 2,
+      hint: "Em không nên tự xử lý một mình. Việc quan trọng nhất là gọi người lớn đến ngay.",
+      explain: "Báo ngay cho người lớn là việc đầu tiên và an toàn nhất.", code: "3" }
+  ]
+};
+// ===== HẾT DỮ LIỆU =====
+
+const app = document.getElementById("app");
+// Mỗi câu chỉ được chọn MỘT lần. Lượt làm được nhớ trên máy, tải lại trang không làm lại được.
+const KEY = "giasu-" + GAME.level + "-" + GAME.date;
+let index = 0, stars = 0, code = [], picks = [];
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && Array.isArray(s.picks)) picks = s.picks;
+  } catch (e) {}
+}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({ picks })); } catch (e) {}
+}
+
+function add(tag, text, cls, parent) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  (parent || app).appendChild(el);
+  return el;
+}
+
+// Tính lại sao và mảnh mã từ các lựa chọn đã khoá.
+function score() {
+  stars = 0; code = [];
+  GAME.questions.forEach((item, q) => {
+    if (!picks[q]) return;
+    const ok = picks[q] === "ABCD"[item.correct];
+    if (ok) stars += 3;
+    if (item.code) code.push(ok ? item.code : "_");
+  });
+}
+
+function start() {
+  app.innerHTML = "";
+  add("h1", GAME.title);
+  add("p", GAME.story, "q");
+  add("p", "Mỗi câu chỉ được chọn MỘT lần, bấm rồi là khoá. Con đọc kỹ rồi hãy bấm nhé. Đúng được 3 sao.", "note");
+  add("button", "Bắt đầu chơi", "next").onclick = show;
+}
+
+function show() {
+  const item = GAME.questions[index];
+  score();
+  app.innerHTML = "";
+  add("div", "Câu " + (index + 1) + "/" + GAME.questions.length + "  ·  ⭐ " + stars, "info");
+  add("h1", item.title);
+  add("p", item.q, "q");
+  const box = add("div", "");
+  const feedback = add("div", "");
+  item.answers.forEach((answer, i) => {
+    const btn = add("button", "ABCD"[i] + ". " + answer, "", box);
+    btn.onclick = () => choose(i, item, box, feedback);
+  });
+  if (picks[index]) reveal(item, box, feedback);
+}
+
+function choose(i, item, box, feedback) {
+  load();
+  if (picks[index]) { reveal(item, box, feedback); return; }
+  picks[index] = "ABCD"[i];
+  save();
+  reveal(item, box, feedback);
+}
+
+function reveal(item, box, feedback) {
+  const chosen = "ABCD".indexOf(picks[index]);
+  const ok = chosen === item.correct;
+  Array.from(box.children).forEach((b, i) => {
+    b.disabled = true;
+    if (i === item.correct) b.className = "right";
+    else if (i === chosen) b.className = "wrong";
+  });
+  feedback.innerHTML = "";
+  const text = ok
+    ? "Đúng rồi! +3 sao. " + item.explain + (item.code ? "  Mảnh mã: " + item.code : "")
+    : "Chưa đúng. Đáp án là " + "ABCD"[item.correct] + ". " + item.explain;
+  add("p", text, "note", feedback);
+  const last = index === GAME.questions.length - 1;
+  add("button", last ? "Xem kết quả" : "Câu tiếp theo", "next", feedback).onclick = () => {
+    index++;
+    if (index < GAME.questions.length) show(); else finish();
+  };
+}
+
+function resultLine() {
+  return "KQ " + GAME.level + " " + GAME.date + ": " + picks.map((p, i) => (i + 1) + p).join(" ");
+}
+
+function finish() {
+  score();
+  app.innerHTML = "";
+  add("h1", "🎉 Con làm xong rồi!");
+  add("p", "Số sao: " + stars + "/" + GAME.questions.length * 3, "q");
+  if (code.length) {
+    add("p", "Mã bí mật của con:", "q");
+    add("div", code.join(""), "code");
+  }
+  add("p", "Bước cuối: bấm nút dưới để chép kết quả, rồi dán vào nhóm Zalo cho thầy cô chấm.", "q");
+  const out = add("input", "");
+  out.value = resultLine();
+  out.readOnly = true;
+  const copy = add("button", "Sao chép kết quả", "next");
+  copy.onclick = () => {
+    out.select();
+    const done = () => copy.textContent = "Đã chép! Mở Zalo và dán vào nhóm.";
+    const fail = () => copy.textContent = "Chưa chép được. Con giữ vào ô trên để chép nhé.";
+    const old = () => { if (document.execCommand("copy")) done(); else fail(); };
+    if (navigator.clipboard) navigator.clipboard.writeText(out.value).then(done, old); else old();
+  };
+  add("p", "Thử thách thêm: " + GAME.challenge, "note");
+}
+
+// Mở lại trang: làm tiếp từ câu chưa chọn, xong rồi thì chỉ hiện kết quả.
+load();
+while (index < GAME.questions.length && picks[index]) index++;
+if (index >= GAME.questions.length) finish(); else if (index > 0) show(); else start();
+</script>
+</body>
+</html>
