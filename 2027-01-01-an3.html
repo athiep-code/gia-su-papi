@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gia sư Papi</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#14213d;color:#1d1d1d;display:flex;justify-content:center;padding:16px}
+  main{background:#fff;border-radius:16px;padding:24px;max-width:560px;width:100%;align-self:flex-start}
+  h1{margin:0 0 4px;font-size:1.5rem}
+  .info{color:#666;font-size:.95rem}
+  .q{font-size:1.2rem;line-height:1.5}
+  button{display:block;width:100%;margin:10px 0;padding:14px;font-size:1.1rem;border:2px solid #cbd5e1;border-radius:10px;background:#f8fafc;color:#1d1d1d;cursor:pointer;text-align:left}
+  button:disabled{cursor:default;color:#555}
+  input{width:100%;padding:12px;font-size:1.05rem;border:2px dashed #fca311;border-radius:10px}
+  .right{background:#d1fae5;border-color:#10b981}
+  .wrong{background:#fee2e2;border-color:#ef4444}
+  .note{background:#fef3c7;border-radius:10px;padding:12px;margin:10px 0;line-height:1.5}
+  .next{background:#fca311;border-color:#fca311;text-align:center;font-weight:bold}
+  .code{font-size:2rem;letter-spacing:10px;text-align:center;margin:12px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// ===== DỮ LIỆU: mỗi ngày chỉ thay khối này =====
+// answers hiện đúng thứ tự A, B, C, D. correct là vị trí đáp án đúng (0=A, 1=B, 2=C, 3=D).
+// Trang công khai: KHÔNG ghi tên con vào đây. level là "L3" hoặc "L6", date dạng "dd/mm".
+const GAME = {
+  level: "AN3",
+  date: "01/01",
+  title: "🎵 Âm nhạc lớp 3",
+  story: "20 câu về nốt nhạc, khuông nhạc, nhạc cụ, bài hát và cách hát.",
+  challenge: "Con hát cho ba mẹ nghe một bài mà con thích nhất.",
+  questions: [
+    { title: "Câu 1", q: "Trong dãy Đô, Rê, Mi, Pha, Son, La, Si, nốt nào đứng đầu?", answers: ["Rê", "Si", "Đô", "Mi"], correct: 2, explain: "Dãy nốt bắt đầu từ Đô." },
+    { title: "Câu 2", q: "Nốt nào đứng liền sau nốt Son?", answers: ["La", "Pha", "Si", "Mi"], correct: 0, explain: "Thứ tự là Pha, Son, La, Si." },
+    { title: "Câu 3", q: "Nốt nào đứng liền trước nốt Mi?", answers: ["Đô", "Pha", "Son", "Rê"], correct: 3, explain: "Thứ tự là Đô, Rê, Mi." },
+    { title: "Câu 4", q: "Nốt nào đứng liền sau nốt La?", answers: ["Son", "Si", "Đô", "Pha"], correct: 1, explain: "Sau nốt La là nốt Si." },
+    { title: "Câu 5", q: "Khuông nhạc có mấy khe?", answers: ["2", "3", "5", "4"], correct: 3, explain: "Khuông nhạc có 5 dòng kẻ và 4 khe." },
+    { title: "Câu 6", q: "Khoá nhạc con thường thấy ở đầu khuông nhạc là khoá gì?", answers: ["Khoá Rê", "Khoá Son", "Khoá La", "Khoá Si"], correct: 1, explain: "Sách lớp 3 dùng khoá Son." },
+    { title: "Câu 7", q: "Ở khuông nhạc có khoá Son, nốt Son nằm ở dòng kẻ thứ mấy (đếm từ dưới lên)?", answers: ["Dòng 2", "Dòng 1", "Dòng 4", "Dòng 5"], correct: 0, explain: "Khoá Son cho biết nốt Son nằm ở dòng kẻ thứ 2." },
+    { title: "Câu 8", q: "Nhạc cụ nào dùng hơi để thổi?", answers: ["Trống", "Đàn tranh", "Sáo trúc", "Thanh phách"], correct: 2, explain: "Thổi hơi vào sáo thì sáo kêu." },
+    { title: "Câu 9", q: "Nhạc cụ nào có dây?", answers: ["Trống", "Sáo", "Chuông", "Đàn bầu"], correct: 3, explain: "Đàn bầu phát ra tiếng nhờ dây đàn." },
+    { title: "Câu 10", q: "Đàn bầu có mấy dây?", answers: ["1", "2", "4", "6"], correct: 0, explain: "Đàn bầu chỉ có một dây." },
+    { title: "Câu 11", q: "Nhạc cụ nào có các phím đen và trắng?", answers: ["Đàn bầu", "Đàn pi-a-nô", "Sáo trúc", "Trống"], correct: 1, explain: "Đàn pi-a-nô có phím trắng và phím đen." },
+    { title: "Câu 12", q: "Thanh phách thường dùng để làm gì?", answers: ["Để thổi", "Để kéo", "Để gõ giữ nhịp", "Để vẽ"], correct: 2, explain: "Gõ thanh phách giúp hát đúng nhịp." },
+    { title: "Câu 13", q: "Ai sáng tác bài Quốc ca Việt Nam?", answers: ["Phong Nhã", "Hoàng Vân", "Văn Chung", "Văn Cao"], correct: 3, explain: "Nhạc sĩ Văn Cao sáng tác bài Tiến quân ca." },
+    { title: "Câu 14", q: "Khi chào cờ và hát Quốc ca, con đứng thế nào?", answers: ["Đứng nghiêm", "Vừa đứng vừa đùa", "Ngồi xổm", "Chạy quanh sân"], correct: 0, explain: "Đứng nghiêm để tỏ lòng tôn trọng Tổ quốc." },
+    { title: "Câu 15", q: "Bài hát “Em yêu trường em” của nhạc sĩ nào?", answers: ["Văn Cao", "Hoàng Vân", "Phạm Tuyên", "Mộng Lân"], correct: 1, explain: "Đây là bài hát của nhạc sĩ Hoàng Vân." },
+    { title: "Câu 16", q: "Bài hát “Lớp chúng ta đoàn kết” của nhạc sĩ nào?", answers: ["Văn Chung", "Văn Cao", "Mộng Lân", "Phạm Tuyên"], correct: 2, explain: "Đây là bài hát của nhạc sĩ Mộng Lân." },
+    { title: "Câu 17", q: "Bài “Chiếc đèn ông sao” thường được hát vào dịp nào?", answers: ["Tết Trung thu", "Ngày khai giảng", "Ngày Nhà giáo", "Giỗ Tổ"], correct: 0, explain: "Rước đèn ông sao là niềm vui đêm Trung thu." },
+    { title: "Câu 18", q: "“Ba thương con vì con giống …” Điền từ nào?", answers: ["ba", "ông", "bà", "mẹ"], correct: 3, explain: "Bài Cả nhà thương nhau: ba thương con vì con giống mẹ." },
+    { title: "Câu 19", q: "Một người hát gọi là gì?", answers: ["Song ca", "Đơn ca", "Tốp ca", "Hợp xướng"], correct: 1, explain: "Đơn là một: đơn ca." },
+    { title: "Câu 20", q: "Hai người cùng hát gọi là gì?", answers: ["Đơn ca", "Tốp ca", "Song ca", "Hợp xướng"], correct: 2, explain: "Song là hai: song ca." }
+  ]
+};
+// ===== HẾT DỮ LIỆU =====
+
+const app = document.getElementById("app");
+// Mỗi câu chỉ được chọn MỘT lần. Lượt làm được nhớ trên máy, tải lại trang không làm lại được.
+const KEY = "giasu-" + GAME.level + "-" + GAME.date;
+let index = 0, stars = 0, code = [], picks = [];
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && Array.isArray(s.picks)) picks = s.picks;
+  } catch (e) {}
+}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({ picks })); } catch (e) {}
+}
+
+function add(tag, text, cls, parent) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  (parent || app).appendChild(el);
+  return el;
+}
+
+// Tính lại sao và mảnh mã từ các lựa chọn đã khoá.
+function score() {
+  stars = 0; code = [];
+  GAME.questions.forEach((item, q) => {
+    if (!picks[q]) return;
+    const ok = picks[q] === "ABCD"[item.correct];
+    if (ok) stars += 3;
+    if (item.code) code.push(ok ? item.code : "_");
+  });
+}
+
+function start() {
+  app.innerHTML = "";
+  add("h1", GAME.title);
+  add("p", GAME.story, "q");
+  add("p", "Mỗi câu chỉ được chọn MỘT lần, bấm rồi là khoá. Con đọc kỹ rồi hãy bấm nhé. Đúng được 3 sao.", "note");
+  add("button", "Bắt đầu chơi", "next").onclick = show;
+}
+
+function show() {
+  const item = GAME.questions[index];
+  score();
+  app.innerHTML = "";
+  add("div", "Câu " + (index + 1) + "/" + GAME.questions.length + "  ·  ⭐ " + stars, "info");
+  add("h1", item.title);
+  add("p", item.q, "q");
+  const box = add("div", "");
+  const feedback = add("div", "");
+  item.answers.forEach((answer, i) => {
+    const btn = add("button", "ABCD"[i] + ". " + answer, "", box);
+    btn.onclick = () => choose(i, item, box, feedback);
+  });
+  if (picks[index]) reveal(item, box, feedback);
+}
+
+function choose(i, item, box, feedback) {
+  load();
+  if (picks[index]) { reveal(item, box, feedback); return; }
+  picks[index] = "ABCD"[i];
+  save();
+  reveal(item, box, feedback);
+}
+
+function reveal(item, box, feedback) {
+  const chosen = "ABCD".indexOf(picks[index]);
+  const ok = chosen === item.correct;
+  Array.from(box.children).forEach((b, i) => {
+    b.disabled = true;
+    if (i === item.correct) b.className = "right";
+    else if (i === chosen) b.className = "wrong";
+  });
+  feedback.innerHTML = "";
+  const text = ok
+    ? "Đúng rồi! +3 sao. " + item.explain + (item.code ? "  Mảnh mã: " + item.code : "")
+    : "Chưa đúng. Đáp án là " + "ABCD"[item.correct] + ". " + item.explain;
+  add("p", text, "note", feedback);
+  const last = index === GAME.questions.length - 1;
+  add("button", last ? "Xem kết quả" : "Câu tiếp theo", "next", feedback).onclick = () => {
+    index++;
+    if (index < GAME.questions.length) show(); else finish();
+  };
+}
+
+function resultLine() {
+  return "KQ " + GAME.level + " " + GAME.date + ": " + picks.map((p, i) => (i + 1) + p).join(" ");
+}
+
+function finish() {
+  score();
+  app.innerHTML = "";
+  add("h1", "🎉 Con làm xong rồi!");
+  add("p", "Số sao: " + stars + "/" + GAME.questions.length * 3, "q");
+  if (code.length) {
+    add("p", "Mã bí mật của con:", "q");
+    add("div", code.join(""), "code");
+  }
+  add("p", "Bước cuối: bấm nút dưới để chép kết quả, rồi dán vào nhóm Zalo cho thầy cô chấm.", "q");
+  const out = add("input", "");
+  out.value = resultLine();
+  out.readOnly = true;
+  const copy = add("button", "Sao chép kết quả", "next");
+  copy.onclick = () => {
+    out.select();
+    const done = () => copy.textContent = "Đã chép! Mở Zalo và dán vào nhóm.";
+    const fail = () => copy.textContent = "Chưa chép được. Con giữ vào ô trên để chép nhé.";
+    const old = () => { if (document.execCommand("copy")) done(); else fail(); };
+    if (navigator.clipboard) navigator.clipboard.writeText(out.value).then(done, old); else old();
+  };
+  add("p", "Thử thách thêm: " + GAME.challenge, "note");
+}
+
+// Mở lại trang: làm tiếp từ câu chưa chọn, xong rồi thì chỉ hiện kết quả.
+load();
+while (index < GAME.questions.length && picks[index]) index++;
+if (index >= GAME.questions.length) finish(); else if (index > 0) show(); else start();
+</script>
+</body>
+</html>
